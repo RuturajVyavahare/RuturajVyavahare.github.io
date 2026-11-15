@@ -34,8 +34,12 @@
    Tablets (max-width: 992px)
    -------------------------------------------------------------------------- */
 @media (max-width: 992px) {
-  .nav-menu, .btn-command-palette {
+  .nav-menu, .nav-actions > .btn-command-palette {
     display: none;
+  }
+
+  .mobile-drawer .btn-command-palette {
+    display: flex !important;
   }
 
   .btn-mobile-toggle {
@@ -187,3 +191,40 @@
   }
 }
 
+/* --------------------------------------------------------------------------
+   Small Mobile Viewports (max-width: 480px) & Ultra-narrow (max-width: 360px)
+   -------------------------------------------------------------------------- */
+@media (max-width: 480px) {
+  .hero-headline {
+    font-size: clamp(2rem, 9.5vw, 2.5rem);
+    letter-spacing: -0.03em;
+  }
+
+  .hero-badge {
+    white-space: normal;
+    text-align: left;
+  }
+
+  .traffic-hud-grid {
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+
+  .terminal-palette-box {
+    width: 95%;
+  }
+}
+
+@media (max-width: 360px) {
+  :root {
+    --gutter: 0.75rem;
+  }
+
+  .hero-headline {
+    font-size: 1.85rem;
+  }
+
+  .hero-actions {
+    gap: 0.65rem;
+  }
+}

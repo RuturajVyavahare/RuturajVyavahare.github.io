@@ -69,6 +69,11 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+html {
+  scroll-behavior: smooth;
+  overflow-x: hidden;
+}
+
 body {
   min-height: 100vh;
   overflow-x: hidden;
@@ -148,3 +153,14 @@ img, picture, svg, video {
   background: var(--accent-orange);
 }
 
+/* Accessible Focus Indicators */
+:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 3px;
+}
+
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+input:focus:not(:focus-visible) {
+  outline: none;
+}

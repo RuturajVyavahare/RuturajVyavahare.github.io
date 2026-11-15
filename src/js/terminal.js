@@ -3,6 +3,14 @@
    Safe, sandboxed portfolio interaction system
    ========================================================================== */
 
+let globalOpenTerminal = null;
+
+export function openTerminalDirect() {
+  if (globalOpenTerminal) {
+    globalOpenTerminal();
+  }
+}
+
 export function initTerminalAndPalette() {
   const modal = document.getElementById('terminal-palette-modal');
   const input = document.getElementById('terminal-input');
@@ -12,15 +20,25 @@ export function initTerminalAndPalette() {
 
   if (!modal || !input || !output) return;
 
+  let previousActiveElement = null;
+
   function openTerminal() {
+    previousActiveElement = document.activeElement;
     modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
     input.value = '';
     input.focus();
   }
 
   function closeTerminal() {
     modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (previousActiveElement && typeof previousActiveElement.focus === 'function') {
+      previousActiveElement.focus();
+    }
   }
+
+  globalOpenTerminal = openTerminal;
 
   // Toggle with Ctrl+K or Cmd+K
   window.addEventListener('keydown', (e) => {
@@ -143,11 +161,13 @@ export function initTerminalAndPalette() {
       case '':
         return;
 
-      default:
-        line.innerHTML = `
-          <div style="color: #FF3B30;">Command not recognized: "${raw}". Type <span style="color: var(--accent-cyan);">help</span> for available commands.</div>
-        `;
+      default: {
+        const errorDiv = document.createElement('div');
+        errorDiv.style.color = '#FF3B30';
+        errorDiv.textContent = `Command not recognized: "${cmdStr.trim()}". Type "help" for available commands.`;
+        line.appendChild(errorDiv);
         break;
+      }
     }
 
     output.appendChild(line);

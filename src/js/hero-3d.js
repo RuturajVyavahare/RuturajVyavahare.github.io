@@ -25,6 +25,14 @@ export function initHero3D() {
 
   if (!isWebGLAvailable) return;
 
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
+  } catch (err) {
+    console.warn('WebGL Renderer initialization failed, falling back:', err);
+    return;
+  }
+
   const width = container.clientWidth || window.innerWidth;
   const height = container.clientHeight || window.innerHeight;
 
@@ -32,7 +40,6 @@ export function initHero3D() {
   const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
   camera.position.set(0, 0, 7.5);
 
-  const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setSize(width, height);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   container.appendChild(renderer.domElement);
@@ -148,11 +155,11 @@ export function initHero3D() {
   }
   window.addEventListener('mousemove', onMouseMove, { passive: true });
 
-  // Animation Loop
-  let animationFrameId;
-  function animate() {
-    animationFrameId = requestAnimationFrame(animate);
+  // Animation Loop with Viewport Visibility Caching
+  let animationFrameId = null;
+  let isHeroVisible = true;
 
+  function renderFrame() {
     chipGroup.rotation.y += (targetRotationY - chipGroup.rotation.y) * 0.05;
     chipGroup.rotation.x += (targetRotationX - chipGroup.rotation.x) * 0.05;
     chipGroup.rotation.z = Math.sin(Date.now() * 0.001) * 0.03;
@@ -163,7 +170,53 @@ export function initHero3D() {
 
     renderer.render(scene, camera);
   }
-  animate();
+
+  function loop() {
+    if (!isHeroVisible || document.hidden) {
+      animationFrameId = null;
+      return;
+    }
+    renderFrame();
+    animationFrameId = requestAnimationFrame(loop);
+  }
+
+  function startAnimation() {
+    if (!animationFrameId && isHeroVisible && !document.hidden) {
+      animationFrameId = requestAnimationFrame(loop);
+    }
+  }
+
+  function stopAnimation() {
+    if (animationFrameId) {
+      cancelAnimationFrame(animationFrameId);
+      animationFrameId = null;
+    }
+  }
+
+  // IntersectionObserver to pause rendering when hero is not visible
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        isHeroVisible = entry.isIntersecting;
+        if (isHeroVisible) {
+          startAnimation();
+        } else {
+          stopAnimation();
+        }
+      });
+    }, { threshold: 0.05 });
+    observer.observe(container);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopAnimation();
+    } else if (isHeroVisible) {
+      startAnimation();
+    }
+  });
+
+  startAnimation();
 
   // Resize handler
   function onResize() {

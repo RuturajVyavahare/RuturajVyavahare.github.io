@@ -65,14 +65,32 @@ export function initSignalLab() {
       outBadge.style.borderColor = output === 1 ? 'var(--accent-orange)' : 'var(--border-subtle)';
     }
 
-    // Truth Table Highlight
+    // Truth Table Highlight & Dynamic Output Calculation
     container.querySelectorAll('.truth-table-row').forEach(row => {
       const rowA = parseInt(row.getAttribute('data-a'), 10);
       const rowB = parseInt(row.getAttribute('data-b'), 10);
+      const cells = row.querySelectorAll('td');
+
+      let expectedY = 0;
+      if (selectedGate === 'NOT') {
+        expectedY = gates.NOT(rowA);
+        if (cells[1]) cells[1].textContent = '—';
+        if (rowB === 1) {
+          row.style.display = 'none';
+        } else {
+          row.style.display = '';
+        }
+      } else {
+        expectedY = gates[selectedGate](rowA, rowB);
+        if (cells[1]) cells[1].textContent = rowB;
+        row.style.display = '';
+      }
+
+      if (cells[2]) cells[2].textContent = expectedY;
 
       let isCurrent = false;
       if (selectedGate === 'NOT') {
-        isCurrent = rowA === inputA;
+        isCurrent = rowA === inputA && rowB === 0;
       } else {
         isCurrent = rowA === inputA && rowB === inputB;
       }
@@ -104,18 +122,33 @@ export function initSignalLab() {
     });
   }
 
-  // Oscilloscope Canvas Setup
+  // Oscilloscope Canvas Setup with Responsive Resizing & Power-saving Lifecycle
   const canvas = container.querySelector('#oscilloscope-canvas');
   if (canvas) {
     const ctx = canvas.getContext('2d');
-    let width = canvas.clientWidth || 600;
-    let height = canvas.clientHeight || 240;
-    canvas.width = width;
-    canvas.height = height;
+    let width = 600;
+    let height = 240;
+    let animFrameId = null;
+    let isVisible = true;
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      width = Math.floor(rect.width) || 600;
+      height = Math.floor(rect.height) || 240;
+      canvas.width = width;
+      canvas.height = height;
+      if (prefersReducedMotion) {
+        renderFrame();
+      }
+    }
+
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas, { passive: true });
 
     let timeOffset = 0;
 
-    function drawOscilloscope() {
+    function renderFrame() {
       ctx.clearRect(0, 0, width, height);
 
       // Grid Lines
@@ -183,19 +216,67 @@ export function initSignalLab() {
       ctx.stroke();
       ctx.shadowBlur = 0; // reset
 
-      // Channel Legends
+      // Channel Legends (Explicit educational simulation disclaimer)
       ctx.fillStyle = '#00D9FF';
       ctx.font = '11px "JetBrains Mono", monospace';
-      ctx.fillText('CH1: CLK (100MHz)', 12, 22);
+      ctx.fillText('CH1: 100MHz REF CLK (SIM)', 12, 22);
 
       ctx.fillStyle = '#FF4B1F';
-      ctx.fillText(`CH2: OUT [${selectedGate} = ${currentOut}]`, 12, height / 2 + 18);
-
-      timeOffset = (timeOffset + 1.5) % 1000;
-      requestAnimationFrame(drawOscilloscope);
+      ctx.fillText(`CH2: SIM OUT [${selectedGate} = ${currentOut}]`, 12, height / 2 + 18);
     }
 
-    drawOscilloscope();
+    function loop() {
+      if (!isVisible || document.hidden) {
+        animFrameId = null;
+        return;
+      }
+      renderFrame();
+      timeOffset = (timeOffset + 1.5) % 1000;
+      animFrameId = requestAnimationFrame(loop);
+    }
+
+    function startLoop() {
+      if (prefersReducedMotion) {
+        renderFrame();
+        return;
+      }
+      if (!animFrameId && isVisible && !document.hidden) {
+        animFrameId = requestAnimationFrame(loop);
+      }
+    }
+
+    function stopLoop() {
+      if (animFrameId) {
+        cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+      }
+    }
+
+    // IntersectionObserver to pause loop when scrolled out of view
+    if ('IntersectionObserver' in window) {
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          isVisible = entry.isIntersecting;
+          if (isVisible) {
+            startLoop();
+          } else {
+            stopLoop();
+          }
+        });
+      }, { threshold: 0.05 });
+      obs.observe(container);
+    }
+
+    // VisibilityChange to pause loop when browser tab is inactive
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        stopLoop();
+      } else if (isVisible) {
+        startLoop();
+      }
+    });
+
+    startLoop();
   }
 
   computeGate();

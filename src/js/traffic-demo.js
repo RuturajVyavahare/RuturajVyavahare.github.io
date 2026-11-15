@@ -264,8 +264,43 @@ export function initTrafficVisualizer() {
     });
   }
 
+  function startTimer() {
+    if (isRunning && !intervalId && !document.hidden) {
+      intervalId = setInterval(tick, 1000);
+    }
+  }
+
+  function stopTimer() {
+    if (intervalId) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+  }
+
+  // IntersectionObserver to pause simulation when off-screen
+  if ('IntersectionObserver' in window) {
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          startTimer();
+        } else {
+          stopTimer();
+        }
+      });
+    }, { threshold: 0.1 });
+    observer.observe(container);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      stopTimer();
+    } else {
+      startTimer();
+    }
+  });
+
   // Start Simulation Loop
-  intervalId = setInterval(tick, 1000);
+  startTimer();
   render();
 }
 

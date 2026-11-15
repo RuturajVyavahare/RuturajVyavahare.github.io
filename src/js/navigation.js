@@ -47,16 +47,37 @@ export function initNavigation() {
   const mobileLinks = document.querySelectorAll('.mobile-nav-link');
 
   if (mobileToggle && mobileDrawer) {
+    function setDrawerState(isOpen) {
+      mobileToggle.classList.toggle('active', isOpen);
+      mobileDrawer.classList.toggle('open', isOpen);
+      mobileToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      mobileDrawer.setAttribute('aria-hidden', isOpen ? 'false' : 'true');
+    }
+
     mobileToggle.addEventListener('click', () => {
-      mobileToggle.classList.toggle('active');
-      mobileDrawer.classList.toggle('open');
+      const isOpen = !mobileDrawer.classList.contains('open');
+      setDrawerState(isOpen);
     });
 
     mobileLinks.forEach(link => {
       link.addEventListener('click', () => {
-        mobileToggle.classList.remove('active');
-        mobileDrawer.classList.remove('open');
+        setDrawerState(false);
       });
+    });
+
+    // Close drawer when palette or resume button inside drawer is clicked
+    mobileDrawer.querySelectorAll('button, a').forEach(el => {
+      el.addEventListener('click', () => {
+        setDrawerState(false);
+      });
+    });
+
+    // Close on Escape
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && mobileDrawer.classList.contains('open')) {
+        setDrawerState(false);
+        mobileToggle.focus();
+      }
     });
   }
 

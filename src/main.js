@@ -132,42 +132,73 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // 7. Dynamically Load RV Terminal & Command Palette
   let terminalLoaded = false;
-  function loadTerminal() {
-    if (terminalLoaded) return;
+  function loadTerminal(openImmediately = false) {
+    if (terminalLoaded) {
+      if (openImmediately) {
+        import('./js/terminal.js').then(m => m.openTerminalDirect());
+      }
+      return;
+    }
     terminalLoaded = true;
     import('./js/terminal.js')
-      .then(m => m.initTerminalAndPalette())
+      .then(m => {
+        m.initTerminalAndPalette();
+        if (openImmediately) {
+          m.openTerminalDirect();
+        }
+      })
       .catch(err => console.error('Terminal load error:', err));
   }
 
   document.querySelectorAll('.trigger-command-palette').forEach(btn => {
-    btn.addEventListener('click', loadTerminal, { once: true });
+    btn.addEventListener('click', () => loadTerminal(true));
   });
 
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-      loadTerminal();
+      loadTerminal(true);
     }
-  }, { once: true });
+  });
 
   if ('requestIdleCallback' in window) {
-    requestIdleCallback(() => setTimeout(loadTerminal, 2500));
+    requestIdleCallback(() => setTimeout(() => loadTerminal(false), 2500));
   } else {
-    setTimeout(loadTerminal, 3500);
+    setTimeout(() => loadTerminal(false), 3500);
   }
 
   // 8. Dynamically Load Image Lightbox
   let lightboxLoaded = false;
-  function loadLightbox() {
-    if (lightboxLoaded) return;
+  function loadLightbox(triggerEl = null) {
+    if (lightboxLoaded) {
+      if (triggerEl) {
+        import('./js/lightbox.js').then(m => {
+          const src = triggerEl.getAttribute('data-full') || triggerEl.getAttribute('src');
+          const caption = triggerEl.getAttribute('data-caption') || triggerEl.getAttribute('alt');
+          m.openLightboxDirect(src, caption);
+        });
+      }
+      return;
+    }
     lightboxLoaded = true;
     import('./js/lightbox.js')
-      .then(m => m.initLightbox())
+      .then(m => {
+        m.initLightbox();
+        if (triggerEl) {
+          const src = triggerEl.getAttribute('data-full') || triggerEl.getAttribute('src');
+          const caption = triggerEl.getAttribute('data-caption') || triggerEl.getAttribute('alt');
+          m.openLightboxDirect(src, caption);
+        }
+      })
       .catch(err => console.error('Lightbox load error:', err));
   }
 
   document.querySelectorAll('.zoomable-image').forEach(el => {
-    el.addEventListener('click', loadLightbox, { once: true });
+    el.addEventListener('click', () => loadLightbox(el));
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        loadLightbox(el);
+      }
+    });
   });
 
   // Telemetry Console Log

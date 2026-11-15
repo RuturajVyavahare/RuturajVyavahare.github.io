@@ -15,19 +15,35 @@ export function initLockDemo() {
   let failedAttempts = 0;
   const MAX_ATTEMPTS = 3;
   let isLockedOut = false;
+  let isValidating = false;
+  let validateTimeout = null;
+  let resetTimeout = null;
+
+  function clearPendingTimers() {
+    if (validateTimeout) {
+      clearTimeout(validateTimeout);
+      validateTimeout = null;
+    }
+    if (resetTimeout) {
+      clearTimeout(resetTimeout);
+      resetTimeout = null;
+    }
+  }
 
   function handleKeyPress(key) {
-    if (isLockedOut) return;
+    if (isLockedOut || isValidating) return;
 
     if (key === '*') {
       // Clear current digit buffer
+      clearPendingTimers();
       enteredDigits = [];
       updateDisplay();
       return;
     }
 
     if (key === '#') {
-      // Confirm / Validate PIN
+      // Confirm / Validate PIN immediately
+      clearPendingTimers();
       validatePIN();
       return;
     }
@@ -37,16 +53,22 @@ export function initLockDemo() {
         enteredDigits.push(key);
         updateDisplay();
 
-        // When 4 digits entered, auto-validate or wait for #
+        // When 4 digits entered, auto-validate with safety timer
         if (enteredDigits.length === 4) {
-          setTimeout(validatePIN, 200);
+          clearPendingTimers();
+          validateTimeout = setTimeout(() => {
+            validatePIN();
+          }, 200);
         }
       }
     }
   }
 
   function validatePIN() {
-    if (enteredDigits.length < 4) return;
+    if (isLockedOut || isValidating || enteredDigits.length < 4) return;
+
+    isValidating = true;
+    clearPendingTimers();
 
     const entered = enteredDigits.join('');
     const segDisplay = container.querySelector('#lock-7seg-display');
@@ -69,8 +91,9 @@ export function initLockDemo() {
         lockLed.style.boxShadow = 'none';
       }
 
-      setTimeout(() => {
+      resetTimeout = setTimeout(() => {
         enteredDigits = [];
+        isValidating = false;
         updateDisplay();
       }, 2500);
 
@@ -83,10 +106,12 @@ export function initLockDemo() {
       }
 
       if (failedAttempts >= MAX_ATTEMPTS) {
+        isValidating = false;
         triggerPersistentLockout();
       } else {
-        setTimeout(() => {
+        resetTimeout = setTimeout(() => {
           enteredDigits = [];
+          isValidating = false;
           updateDisplay();
         }, 1200);
       }
@@ -98,6 +123,8 @@ export function initLockDemo() {
   // Authentic RTL Behavior: state <= LOCKOUT; halts until hardware reset (rst)
   function triggerPersistentLockout() {
     isLockedOut = true;
+    clearPendingTimers();
+    isValidating = false;
     const segDisplay = container.querySelector('#lock-7seg-display');
     if (segDisplay) {
       segDisplay.textContent = 'LOCK';
@@ -112,7 +139,9 @@ export function initLockDemo() {
   }
 
   function hardwareReset() {
+    clearPendingTimers();
     isLockedOut = false;
+    isValidating = false;
     failedAttempts = 0;
     enteredDigits = [];
 
@@ -173,7 +202,8 @@ export function initLockDemo() {
   const btnClear = container.querySelector('#lock-btn-clear');
   if (btnClear) {
     btnClear.addEventListener('click', () => {
-      if (!isLockedOut) {
+      if (!isLockedOut && !isValidating) {
+        clearPendingTimers();
         enteredDigits = [];
         updateDisplay();
       }
