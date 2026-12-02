@@ -3,6 +3,8 @@
 *Aspiring VLSI Design Engineer | RTL Design | FPGA Prototyping | Design Verification*  
 *Pune, Maharashtra, India*
 
+[🌐 **View Live Portfolio**](https://ruturajvyavahare.github.io/)
+
 [![Vite Build](https://img.shields.io/badge/Build-Passing-brightgreen?style=flat-square&logo=vite)](https://vitejs.dev/)
 [![Target Architecture](https://img.shields.io/badge/FPGA-AMD%20Artix--7%20XC7A35T-orange?style=flat-square)](https://www.xilinx.com/)
 [![HDL](https://img.shields.io/badge/HDL-Verilog%20IEEE%201364-blue?style=flat-square)](https://en.wikipedia.org/wiki/Verilog)
